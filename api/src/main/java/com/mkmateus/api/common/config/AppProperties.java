@@ -16,5 +16,7 @@ public record AppProperties(
         @NotEmpty List<String> corsOrigins,
         @NotBlank @Size(min = 32) String jwtSecret,
         @NotBlank String codePepper,
-        String googleClientId) {
+        String googleClientId,
+        String googleJwksUri,
+        boolean authCookieSecure) {
 }

@@ -17,6 +17,10 @@ import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.security.oauth2.jwt.JwtEncoder;
 import org.springframework.security.oauth2.jwt.NimbusJwtEncoder;
 import com.nimbusds.jose.jwk.source.ImmutableSecret;
+import org.springframework.security.oauth2.core.OAuth2TokenValidator;
+import org.springframework.security.oauth2.core.OAuth2TokenValidatorResult;
+import org.springframework.security.oauth2.core.DelegatingOAuth2TokenValidator;
+import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.security.web.header.writers.ReferrerPolicyHeaderWriter;
 import org.springframework.web.cors.CorsConfiguration;
 import org.springframework.web.cors.CorsConfigurationSource;
@@ -24,6 +28,7 @@ import org.springframework.web.cors.UrlBasedCorsConfigurationSource;
 
 import javax.crypto.spec.SecretKeySpec;
 import java.util.List;
+import java.util.Map;
 
 @Configuration
 @EnableWebSecurity
@@ -58,6 +63,7 @@ public class SecurityConfig {
     }
 
     @Bean
+    @org.springframework.context.annotation.Primary
     org.springframework.security.oauth2.jwt.JwtDecoder jwtDecoder(AppProperties props) {
         var key = new SecretKeySpec(props.jwtSecret().getBytes(java.nio.charset.StandardCharsets.UTF_8), "HmacSHA256");
         return org.springframework.security.oauth2.jwt.NimbusJwtDecoder.withSecretKey(key).build();
@@ -70,6 +76,30 @@ public class SecurityConfig {
 
     @Bean
     PasswordEncoder passwordEncoder() { return new BCryptPasswordEncoder(12); }
+
+    @Bean("googleJwtDecoder")
+    org.springframework.security.oauth2.jwt.JwtDecoder googleJwtDecoder(AppProperties props) {
+        var decoder = org.springframework.security.oauth2.jwt.NimbusJwtDecoder
+                .withJwkSetUri(props.googleJwksUri()).build();
+        var defaultClaimConverter = org.springframework.security.oauth2.jwt.MappedJwtClaimSetConverter.withDefaults(Map.of());
+        decoder.setClaimSetConverter(claims -> {
+            Map<String, Object> converted = defaultClaimConverter.convert(claims);
+            if ("accounts.google.com".equals(converted.get("iss"))) {
+                converted.put("iss", "https://accounts.google.com");
+            }
+            return converted;
+        });
+        OAuth2TokenValidator<Jwt> validator = jwt -> {
+            boolean issuerValid = "accounts.google.com".equals(jwt.getIssuer() == null ? null : jwt.getIssuer().toString())
+                    || "https://accounts.google.com".equals(jwt.getIssuer() == null ? null : jwt.getIssuer().toString());
+            boolean audienceValid = props.googleClientId() != null && !props.googleClientId().isBlank()
+                    && jwt.getAudience().contains(props.googleClientId());
+            return issuerValid && audienceValid ? OAuth2TokenValidatorResult.success()
+                    : OAuth2TokenValidatorResult.failure(new org.springframework.security.oauth2.core.OAuth2Error("invalid_token"));
+        };
+        decoder.setJwtValidator(new DelegatingOAuth2TokenValidator<>(org.springframework.security.oauth2.jwt.JwtValidators.createDefault(), validator));
+        return decoder;
+    }
 
     @Bean
     CorsConfigurationSource corsConfigurationSource(AppProperties props) {

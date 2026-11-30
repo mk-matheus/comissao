@@ -1,0 +1,42 @@
+name: Backend
+
+on:
+  pull_request:
+    paths:
+      - "api/**"
+      - ".github/workflows/backend.yml"
+  push:
+    branches: [main]
+    paths:
+      - "api/**"
+      - ".github/workflows/backend.yml"
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: api
+    steps:
+      - uses: actions/checkout@v4
+      - name: Configure Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+          cache: maven
+      - name: Start dependencies
+        working-directory: .
+        run: docker compose up -d
+      - name: Verify
+        run: ./mvnw -B verify
+      - name: Publish OpenAPI
+        uses: actions/upload-artifact@v4
+        with:
+          name: openapi
+          path: api/openapi.json
+      - name: Publish JaCoCo report
+        uses: actions/upload-artifact@v4
+        with:
+          name: jacoco
+          path: api/target/site/jacoco

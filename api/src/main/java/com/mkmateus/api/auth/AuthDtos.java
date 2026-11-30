@@ -19,4 +19,9 @@ public final class AuthDtos {
     public record EmailResponse(String email) { }
     public record Disponibilidade(boolean disponivel) { }
     public record Token(String accessToken, java.time.Instant expiraEm) { }
+    public record RecuperarSenha(@NotBlank @Email @Size(max = 254) String email) { }
+    public record RedefinirSenha(@NotBlank @Email @Size(max = 254) String email,
+                                 @NotBlank @Pattern(regexp = "[0-9]{6}") String codigo,
+                                 @NotBlank @Size(min = 8, max = 72) String novaSenha) { }
+    public record Google(@NotBlank String idToken) { }
 }

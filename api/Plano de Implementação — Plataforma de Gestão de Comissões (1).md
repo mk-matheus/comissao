@@ -32,6 +32,32 @@ A implementação segue **fatias verticais** (cada fatia entrega back-end e fron
   O cenário com Mailpit e o teste do limite horário máximo de reenvio ainda não
   foram executados; o aceite B2 não é declarado completo até validar esses itens
   e repetir o build com Java 21.
+- **B3 — Sessão persistente, Google e recuperação de senha: concluída em 30/11/2026.**
+  Implementados refresh tokens aleatórios com SHA-256, famílias, rotação e revogação
+  por reuso, cookies `HttpOnly`/`SameSite=Strict` com `Secure` configurável,
+  logout, recuperação e redefinição de senha com revogação das sessões e decoder
+  Google com JWKS configurável, issuer e audience. Testes de integração exercitam
+  rotação/reuso, expiração do refresh, logout, Origin não permitido, recuperação e
+  revogação após redefinição; Google válido cria conta e sessão, vincula conta
+  local e descarta a senha da conta não verificada; tokens com assinatura/chave
+  configurada localmente e issuer, audience, `exp` ou `email_verified` inválidos
+  são recusados. A recuperação e o cadastro capturam o código pelo `EmailSender`
+  de teste, sem depender de provedor externo. Validação: `mvnw -Djacoco.skip=true
+  test` passou (27 testes, 0 falhas, 0 erros), usando PostgreSQL 16/Testcontainers
+  e execução Java 26. JaCoCo foi desativado por incompatibilidade da versão 0.8.13
+  com a JVM instalada; não foi feita validação de SMTP/Mailpit real.
+- **B4 — Cadastros: conta, serviços, tipos de desconto e clientes: concluída em
+  30/11/2026.** Implementados `GET/PUT /usuarios/me`, CRUD previsto para serviços,
+  tipos de desconto e clientes, paginação (máximo efetivo 50), busca, ativação e
+  isolamento baseado exclusivamente no subject JWT. Clientes normalizam NFD,
+  diacríticos, caixa e espaços; duplicidade consulta registros ativos e inativos,
+  inclui o item existente na resposta 409 e converte conflito da constraint para
+  o mesmo código. Testes cobrem normalização, CRUD/ativação, renomeação duplicada,
+  filtro/paginação, username repetido, listagem e acesso cruzado de dois usuários,
+  mesmo nome entre usuários e corrida concorrente de criação. Validação:
+  `mvnw -Djacoco.skip=true test` passou (33 testes, 0 falhas, 0 erros), com
+  PostgreSQL 16/Testcontainers; JaCoCo desativado pela incompatibilidade 0.8.13
+  com Java 26.
 
 ## 1. Princípios e organização
 

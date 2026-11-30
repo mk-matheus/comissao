@@ -11,5 +11,7 @@ logging:
 springdoc:
   api-docs:
     enabled: false
+app:
+  auth-cookie-secure: ${AUTH_COOKIE_SECURE:true}
   swagger-ui:
     enabled: false

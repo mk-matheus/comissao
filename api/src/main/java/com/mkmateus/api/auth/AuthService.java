@@ -22,6 +22,11 @@ import java.time.Duration;
 import java.time.Instant;
 import java.util.HexFormat;
 import java.util.Locale;
+import java.util.Base64;
+import java.util.UUID;
+import org.springframework.security.oauth2.jwt.Jwt;
+import java.util.Map;
+import com.mkmateus.api.ciclo.ConfiguracaoCicloRepository;
 
 @Service
 public class AuthService {
@@ -32,12 +37,19 @@ public class AuthService {
     private final AppProperties props;
     private final TempoService tempo;
     private final EmailDispatch emailDispatch;
+    private final RefreshTokenRepository refreshTokens;
+    private final JwtDecoder googleJwtDecoder;
+    private final ConfiguracaoCicloRepository configuracoesCiclo;
     private final SecureRandom random = new SecureRandom();
 
     public AuthService(UsuarioRepository usuarios, CodigoVerificacaoRepository codigos, PasswordEncoder passwords,
-                       JwtEncoder jwtEncoder, AppProperties props, TempoService tempo, EmailDispatch emailDispatch) {
+                       JwtEncoder jwtEncoder, AppProperties props, TempoService tempo, EmailDispatch emailDispatch,
+                       RefreshTokenRepository refreshTokens, @org.springframework.beans.factory.annotation.Qualifier("googleJwtDecoder") JwtDecoder googleJwtDecoder,
+                       ConfiguracaoCicloRepository configuracoesCiclo) {
         this.usuarios = usuarios; this.codigos = codigos; this.passwords = passwords;
         this.jwtEncoder = jwtEncoder; this.props = props; this.tempo = tempo; this.emailDispatch = emailDispatch;
+        this.refreshTokens = refreshTokens; this.googleJwtDecoder = googleJwtDecoder;
+        this.configuracoesCiclo = configuracoesCiclo;
     }
 
     @Transactional
@@ -52,7 +64,7 @@ public class AuthService {
     }
 
     @Transactional(noRollbackFor = ApiException.class)
-    public AuthDtos.Token verificar(AuthDtos.Verificacao request) {
+    public Sessao verificar(AuthDtos.Verificacao request) {
         Usuario usuario = usuarios.findByEmail(request.email().toLowerCase(Locale.ROOT)).orElseThrow(() -> new ApiException(ErrorCode.CODIGO_INVALIDO));
         CodigoVerificacao codigo = codigos.findFirstByUsuarioIdAndTipoAndUsadoEmIsNullOrderByCriadoEmDesc(usuario.getId(), TipoCodigoVerificacao.VERIFICACAO_EMAIL)
                 .orElseThrow(() -> new ApiException(ErrorCode.CODIGO_INVALIDO));
@@ -65,7 +77,7 @@ public class AuthService {
             throw new ApiException(codigo.getTentativas() >= 5 ? ErrorCode.TENTATIVAS_EXCEDIDAS : ErrorCode.CODIGO_INVALIDO);
         }
         codigo.setUsadoEm(now); usuario.verificarEmail();
-        return emitirToken(usuario);
+        return novaSessao(usuario);
     }
 
     @Transactional
@@ -82,14 +94,91 @@ public class AuthService {
     }
 
     @Transactional(readOnly = true)
-    public AuthDtos.Token login(AuthDtos.Login request) {
+    public Sessao login(AuthDtos.Login request) {
         String identificador = request.identificador().toLowerCase(Locale.ROOT);
         Usuario usuario = (identificador.contains("@") ? usuarios.findByEmail(identificador) : usuarios.findByUsername(identificador)).orElse(null);
         String hash = usuario == null ? "$2a$12$C6UzMDM.H6dfI/f/IKcEe.4Qv1qQ86GxYm9XKjK6G7k4L6uL3tQ6e" : usuario.getSenhaHash();
         if (usuario == null || hash == null || !passwords.matches(request.senha(), hash)) throw new ApiException(ErrorCode.CREDENCIAIS_INVALIDAS);
         if (!usuario.isEmailVerificado()) throw new ApiException(ErrorCode.EMAIL_NAO_VERIFICADO);
-        return emitirToken(usuario);
+        return novaSessao(usuario);
     }
+
+    @Transactional(noRollbackFor = ApiException.class)
+    public Sessao refresh(String rawToken) {
+        RefreshToken token = refreshTokens.findByTokenHash(sha256(rawToken)).orElseThrow(() -> new ApiException(ErrorCode.SESSAO_INVALIDA));
+        Instant now = tempo.agora();
+        if (token.getSubstituidoPor() != null) {
+            refreshTokens.revogarFamilia(token.getFamiliaId(), now);
+            token.revogar(now);
+            throw new ApiException(ErrorCode.SESSAO_INVALIDA);
+        }
+        if (token.getRevogadoEm() != null || !now.isBefore(token.getExpiraEm())) throw new ApiException(ErrorCode.SESSAO_INVALIDA);
+        Usuario usuario = token.getUsuario();
+        String novoRaw = gerarRefresh();
+        RefreshToken novo = refreshTokens.save(new RefreshToken(usuario, token.getFamiliaId(), sha256(novoRaw), now.plus(Duration.ofDays(30))));
+        token.setSubstituidoPor(novo);
+        token.revogar(now);
+        return new Sessao(emitirToken(usuario), novoRaw, novo.getExpiraEm());
+    }
+
+    @Transactional
+    public void logout(String rawToken) {
+        if (rawToken == null || rawToken.isBlank()) return;
+        refreshTokens.findByTokenHash(sha256(rawToken)).ifPresent(token -> refreshTokens.revogarFamilia(token.getFamiliaId(), tempo.agora()));
+    }
+
+    @Transactional
+    public void forgotPassword(AuthDtos.RecuperarSenha request) {
+        usuarios.findByEmail(request.email().toLowerCase(Locale.ROOT))
+                .filter(Usuario::isEmailVerificado).filter(u -> u.getSenhaHash() != null).ifPresent(u -> emitirCodigo(u, TipoCodigoVerificacao.RECUPERACAO_SENHA));
+    }
+
+    @Transactional(noRollbackFor = ApiException.class)
+    public void resetPassword(AuthDtos.RedefinirSenha request) {
+        Usuario user = usuarios.findByEmail(request.email().toLowerCase(Locale.ROOT)).orElseThrow(() -> new ApiException(ErrorCode.CODIGO_INVALIDO));
+        CodigoVerificacao code = codigos.findFirstByUsuarioIdAndTipoAndUsadoEmIsNullOrderByCriadoEmDesc(user.getId(), TipoCodigoVerificacao.RECUPERACAO_SENHA)
+                .orElseThrow(() -> new ApiException(ErrorCode.CODIGO_INVALIDO));
+        Instant now = tempo.agora();
+        if (!now.isBefore(code.getExpiraEm())) throw new ApiException(ErrorCode.CODIGO_EXPIRADO);
+        if (code.getTentativas() >= 5) throw new ApiException(ErrorCode.TENTATIVAS_EXCEDIDAS);
+        if (!MessageDigest.isEqual(hash(request.codigo()).getBytes(StandardCharsets.US_ASCII), code.getCodigoHash().getBytes(StandardCharsets.US_ASCII))) {
+            code.setTentativas((short) (code.getTentativas() + 1));
+            if (code.getTentativas() >= 5) code.setUsadoEm(now);
+            throw new ApiException(code.getTentativas() >= 5 ? ErrorCode.TENTATIVAS_EXCEDIDAS : ErrorCode.CODIGO_INVALIDO);
+        }
+        code.setUsadoEm(now);
+        user.setSenhaHash(passwords.encode(request.novaSenha()));
+        refreshTokens.revogarUsuario(user.getId(), now);
+    }
+
+    @Transactional
+    public GoogleResult google(String idToken) {
+        Jwt jwt;
+        try { jwt = googleJwtDecoder.decode(idToken); }
+        catch (RuntimeException e) { throw new ApiException(ErrorCode.TOKEN_GOOGLE_INVALIDO); }
+        String email = jwt.getClaimAsString("email");
+        String googleId = jwt.getSubject();
+        String nome = jwt.getClaimAsString("name");
+        if (!Boolean.TRUE.equals(jwt.getClaim("email_verified")) || email == null || googleId == null || nome == null) throw new ApiException(ErrorCode.TOKEN_GOOGLE_INVALIDO);
+        String normalizedEmail = email.toLowerCase(Locale.ROOT);
+        boolean alreadyLinked = usuarios.findByGoogleId(googleId).isPresent();
+        boolean emailExists = usuarios.findByEmail(normalizedEmail).isPresent();
+        Usuario user = usuarios.findByGoogleId(googleId).orElseGet(() -> usuarios.findByEmail(normalizedEmail).map(existing -> {
+            existing.setGoogleId(googleId);
+            if (!existing.isEmailVerificado()) existing.setSenhaHash(null);
+            existing.verificarEmail();
+            return existing;
+        }).orElseGet(() -> {
+            String username = sugerir(nome);
+            Usuario created = new Usuario(nome, username, normalizedEmail, null, googleId);
+            created.verificarEmail();
+            return usuarios.save(created);
+        }));
+        return new GoogleResult(novaSessao(user), !alreadyLinked && !emailExists, configuracoesCiclo.existsByUsuarioId(user.getId()));
+    }
+
+    public record Sessao(AuthDtos.Token token, String refreshToken, Instant refreshExpiraEm) { }
+    public record GoogleResult(Sessao sessao, boolean novoUsuario, boolean cicloConfigurado) { }
 
     @Transactional(readOnly = true)
     public boolean usernameDisponivel(String valor) {
@@ -111,10 +200,29 @@ public class AuthService {
         return candidato;
     }
 
-    private void emitirCodigo(Usuario usuario) {
+    private void emitirCodigo(Usuario usuario) { emitirCodigo(usuario, TipoCodigoVerificacao.VERIFICACAO_EMAIL); }
+
+    private void emitirCodigo(Usuario usuario, TipoCodigoVerificacao tipo) {
         String valor = String.format(Locale.ROOT, "%06d", random.nextInt(1_000_000));
-        codigos.save(new CodigoVerificacao(usuario, TipoCodigoVerificacao.VERIFICACAO_EMAIL, hash(valor), tempo.agora().plus(Duration.ofMinutes(15))));
+        codigos.save(new CodigoVerificacao(usuario, tipo, hash(valor), tempo.agora().plus(Duration.ofMinutes(15))));
         emailDispatch.enviarCodigo(usuario.getEmail(), valor);
+    }
+
+    private Sessao novaSessao(Usuario usuario) {
+        Instant expiry = tempo.agora().plus(Duration.ofDays(30));
+        String raw = gerarRefresh();
+        refreshTokens.save(new RefreshToken(usuario, UUID.randomUUID(), sha256(raw), expiry));
+        return new Sessao(emitirToken(usuario), raw, expiry);
+    }
+
+    private String gerarRefresh() {
+        byte[] bytes = new byte[32]; random.nextBytes(bytes);
+        return Base64.getUrlEncoder().withoutPadding().encodeToString(bytes);
+    }
+
+    private String sha256(String token) {
+        try { return HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256").digest(token.getBytes(StandardCharsets.UTF_8))); }
+        catch (java.security.NoSuchAlgorithmException e) { throw new IllegalStateException(e); }
     }
 
     private String hash(String codigo) {

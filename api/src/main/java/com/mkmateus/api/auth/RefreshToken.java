@@ -80,4 +80,6 @@ public class RefreshToken extends BaseEntity {
     public void setSubstituidoPor(RefreshToken substituidoPor) {
         this.substituidoPor = substituidoPor;
     }
+
+    public void revogar(Instant instante) { this.revogadoEm = instante; }
 }

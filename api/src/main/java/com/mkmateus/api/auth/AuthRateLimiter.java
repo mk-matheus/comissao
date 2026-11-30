@@ -12,6 +12,7 @@ import java.util.concurrent.ConcurrentHashMap;
 public class AuthRateLimiter {
     private record Bucket(int count, Instant inicio) { }
     private final ConcurrentHashMap<String, Bucket> buckets = new ConcurrentHashMap<>();
+    void reset() { buckets.clear(); }
     public void check(HttpServletRequest request, String category, String key, int max, Duration window) {
         String ip = request.getRemoteAddr();
         String bucketKey = category + ":" + ip + ":" + key;

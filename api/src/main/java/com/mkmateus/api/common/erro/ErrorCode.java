@@ -15,7 +15,10 @@ public enum ErrorCode {
     CODIGO_INVALIDO(HttpStatus.BAD_REQUEST, "Código incorreto."),
     CODIGO_EXPIRADO(HttpStatus.BAD_REQUEST, "Este código expirou. Peça um novo código."),
     TENTATIVAS_EXCEDIDAS(HttpStatus.BAD_REQUEST, "Muitas tentativas. Peça um novo código."),
-    LIMITE_EXCEDIDO(HttpStatus.TOO_MANY_REQUESTS, "Muitas tentativas. Tente de novo em instantes.");
+    LIMITE_EXCEDIDO(HttpStatus.TOO_MANY_REQUESTS, "Muitas tentativas. Tente de novo em instantes."),
+    SESSAO_INVALIDA(HttpStatus.UNAUTHORIZED, "Sua sessão foi encerrada. Entre novamente."),
+    TOKEN_GOOGLE_INVALIDO(HttpStatus.UNAUTHORIZED, "Não foi possível entrar com o Google."),
+    CLIENTE_DUPLICADO(HttpStatus.CONFLICT, "Já existe um cliente com este nome.");
 
     private final HttpStatus status;
     private final String titulo;
