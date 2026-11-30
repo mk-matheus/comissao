@@ -85,4 +85,6 @@ public class Usuario extends BaseEntity {
     public void setGoogleId(String googleId) {
         this.googleId = googleId;
     }
+
+    public void verificarEmail() { this.emailVerificado = true; }
 }

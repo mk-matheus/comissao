@@ -29,6 +29,13 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
         return pd;
     }
 
+    @ExceptionHandler(com.mkmateus.api.auth.AuthRateLimiter.LimiteExcedidoException.class)
+    ResponseEntity<ProblemDetail> handleRateLimit(com.mkmateus.api.auth.AuthRateLimiter.LimiteExcedidoException ex) {
+        ProblemDetail pd = handleApi(ex);
+        return ResponseEntity.status(HttpStatus.TOO_MANY_REQUESTS).header(HttpHeaders.RETRY_AFTER,
+                Long.toString(ex.retryAfter())).body(pd);
+    }
+
     @Override
     protected ResponseEntity<Object> handleMethodArgumentNotValid(
             MethodArgumentNotValidException ex, HttpHeaders headers,

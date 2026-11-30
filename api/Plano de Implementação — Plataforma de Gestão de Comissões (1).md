@@ -16,7 +16,22 @@ A implementação segue **fatias verticais** (cada fatia entrega back-end e fron
   isolamento explícito (`RecursoUsuarioRepository`) e suíte de integração
   `ModeloDadosIntegrationTest` validados com `mvnw test jacoco:report spotless:check`
   (13 testes passando, 0 falhas).
-- **Próxima fase:** B2 — Autenticação básica.
+- **B2 — Autenticação básica: implementação e testes de integração adicionados.**
+  Endpoints de cadastro, verificação, reenvio, login e apoio de username; BCrypt,
+  JWT HS256, HMAC-SHA256 para códigos, SMTP assíncrono com retentativas, limites
+  em memória e limpeza diária dos códigos expirados. O reenvio respeita cooldown
+  de 60 s, máximo de cinco por hora e resposta 202. `AuthIntegrationTest` cobre
+  cadastro → captura do e-mail → verificação → login, conta ainda não verificada,
+  equivalência do erro para usuário existente/inexistente, hash do código,
+  expiração, cinco tentativas persistidas e cooldown; `AuthRateLimiterTest` cobre
+  o bloqueio após o limite. Validação: `mvnw -Djacoco.skip=true test` passou
+  (19 testes, 0 falhas, 0 erros), com PostgreSQL 16 via Testcontainers. Docker
+  Desktop foi iniciado. O JDK 21 não foi configurado: o instalador MSI foi
+  cancelado no pedido administrativo e o link ZIP não forneceu um arquivo ZIP.
+  A execução usou Java 26 e desativou JaCoCo 0.8.13, que não suporta essa versão.
+  O cenário com Mailpit e o teste do limite horário máximo de reenvio ainda não
+  foram executados; o aceite B2 não é declarado completo até validar esses itens
+  e repetir o build com Java 21.
 
 ## 1. Princípios e organização
 
