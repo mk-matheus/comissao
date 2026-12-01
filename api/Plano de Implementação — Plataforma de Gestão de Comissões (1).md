@@ -552,6 +552,18 @@ por incompatibilidade com Java 26.
 
 - Para qualquer relatório, o CSV e o PDF exportados mostram os mesmos dados da consulta com os mesmos filtros.
 
+**Status:** concluída em 01/12/2026. Implementados os endpoints
+`GET /relatorios/exportar`, `/relatorios/predefinidos/{codigo}/exportar` e
+`/relatorios/clientes/exportar`, com formatos CSV e PDF. O CSV usa BOM UTF-8,
+separador `;`, datas e moedas no padrão brasileiro e proteção contra injeção de
+fórmula. O PDF usa OpenPDF, A4 paisagem quando necessário, cabeçalho, totais,
+quebra de texto e rodapé de páginas. A exportação reutiliza o mesmo
+`RelatorioResultado`, impõe limite de 20.000 linhas, adiciona
+`Content-Disposition`, `no-store` e auditoria sem conteúdo. Validação:
+`mvnw -Djacoco.skip=true test` passou com PostgreSQL 16/Testcontainers e 95
+testes, 0 falhas e 0 erros. JaCoCo continua desativado por incompatibilidade
+com Java 26.
+
 #### B11 — Endurecimento e deploy
 
 **Objetivo.** Back-end pronto para homologação e uso real, com segurança revisada, desempenho medido e documentação.

@@ -20,6 +20,8 @@ import java.util.UUID;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
 
 @AutoConfigureMockMvc
 class RelatorioIntegrationTest extends AbstractIntegrationTest {
@@ -86,6 +88,24 @@ class RelatorioIntegrationTest extends AbstractIntegrationTest {
                 .andExpect(jsonPath("$.conteudo[0].nome").value("Cliente Relatório"))
                 .andExpect(jsonPath("$.conteudo[0].atendimentos").value(0))
                 .andExpect(jsonPath("$.conteudo[0].comissao").value("0.00"));
+    }
+
+    @Test
+    void exportacaoCsvIncluiCabecalhoCacheENomeAscii() throws Exception {
+        Usuario usuario = novoUsuario();
+        String auth = bearer(usuario.getId());
+
+        mvc.perform(get("/api/v1/relatorios/exportar")
+                        .param("formato", "csv")
+                        .param("agrupamento", "SERVICO")
+                        .param("metrica", "COMISSAO")
+                        .header("Authorization", auth))
+                .andExpect(status().isOk())
+                .andExpect(header().string("Cache-Control", "no-store"))
+                .andExpect(header().string("Content-Disposition",
+                        org.hamcrest.Matchers.containsString("attachment; filename=\"relatorio-construtor-")))
+                .andExpect(content().contentTypeCompatibleWith(org.springframework.http.MediaType.parseMediaType(
+                        "text/csv;charset=UTF-8")));
     }
 
     private Usuario novoUsuario() {

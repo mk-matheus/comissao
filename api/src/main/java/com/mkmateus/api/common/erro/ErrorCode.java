@@ -29,7 +29,8 @@ public enum ErrorCode {
     CONFLITO_VERSAO(HttpStatus.CONFLICT, "Este lançamento foi alterado por outra operação."),
     CICLO_JA_FECHADO(HttpStatus.CONFLICT, "Este ciclo já foi fechado."),
     CICLO_NAO_FECHADO(HttpStatus.CONFLICT, "Este ciclo não está fechado."),
-    RELATORIO_INVALIDO(HttpStatus.BAD_REQUEST, "Parâmetros do relatório inválidos.");
+    RELATORIO_INVALIDO(HttpStatus.BAD_REQUEST, "Parâmetros do relatório inválidos."),
+    RELATORIO_MUITO_GRANDE(HttpStatus.UNPROCESSABLE_ENTITY, "O relatório excede o limite de 20.000 linhas.");
 
     private final HttpStatus status;
     private final String titulo;

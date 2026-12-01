@@ -39,12 +39,30 @@ public class RelatorioService {
                                              UUID servicoId, UUID clienteId,
                                              String agrupamentoTexto, List<String> metricasTexto,
                                              String ordenarPor, String direcao, int limite) {
+        return construirInterno(de, ate, ciclos, servicoId, clienteId, agrupamentoTexto,
+                metricasTexto, ordenarPor, direcao, limite, false);
+    }
+
+    @Transactional
+    public RelatorioDtos.Resultado construirExportacao(LocalDate de, LocalDate ate, List<UUID> ciclos,
+                                                       UUID servicoId, UUID clienteId,
+                                                       String agrupamentoTexto, List<String> metricasTexto,
+                                                       String ordenarPor, String direcao) {
+        return construirInterno(de, ate, ciclos, servicoId, clienteId, agrupamentoTexto,
+                metricasTexto, ordenarPor, direcao, 20000, true);
+    }
+
+    private RelatorioDtos.Resultado construirInterno(LocalDate de, LocalDate ate, List<UUID> ciclos,
+                                                      UUID servicoId, UUID clienteId,
+                                                      String agrupamentoTexto, List<String> metricasTexto,
+                                                      String ordenarPor, String direcao, int limite,
+                                                      boolean exportacao) {
         UUID usuarioId = atual.id();
         setTimeout();
         if (de != null && ate != null && de.isAfter(ate)) {
             throw relatorioInvalido();
         }
-        if (limite < 1 || limite > 5000) {
+        if (limite < 1 || limite > (exportacao ? 20000 : 5000)) {
             throw relatorioInvalido();
         }
         if (direcao == null || !(direcao.equalsIgnoreCase("asc") || direcao.equalsIgnoreCase("desc"))) {
@@ -91,7 +109,7 @@ public class RelatorioService {
             }
         }
         if (ordenarPor == null || ordenarPor.isBlank()) {
-            ordenarPor = metricas.get(0).name();
+            ordenarPor = codigo(metricas.get(0));
         }
 
         RelatorioResultado bruto;
@@ -646,6 +664,30 @@ public class RelatorioService {
                         (Boolean) row.get("ativo"))).toList();
         int totalPaginas = (int) ((total + size - 1) / size);
         return new RelatorioDtos.ClientePagina(conteudo, page, size, total, totalPaginas);
+    }
+
+    @Transactional(readOnly = true)
+    public List<RelatorioDtos.ClienteItem> exportarClientes(String busca, String ordenarPor,
+                                                            String direcao) {
+        if (!List.of("nome", "atendimentos", "comissao", "ultimaVisita").contains(ordenarPor)
+                || direcao == null
+                || !(direcao.equalsIgnoreCase("asc") || direcao.equalsIgnoreCase("desc"))) {
+            throw relatorioInvalido();
+        }
+        List<RelatorioDtos.ClienteItem> todas = new ArrayList<>();
+        int page = 0;
+        while (true) {
+            RelatorioDtos.ClientePagina pagina = clientes(busca, ordenarPor, direcao, page, 100);
+            todas.addAll(pagina.conteudo());
+            if (todas.size() > 20000) {
+                throw new ApiException(ErrorCode.RELATORIO_MUITO_GRANDE);
+            }
+            if (pagina.totalPaginas() <= page + 1) {
+                break;
+            }
+            page++;
+        }
+        return todas;
     }
 
     private void setTimeout() {
