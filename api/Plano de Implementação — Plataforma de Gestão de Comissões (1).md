@@ -515,6 +515,18 @@ incompatibilidade com Java 26.
 
 - Todas as combinações válidas retornam valores iguais aos calculados à mão, e nenhuma entrada do usuário chega ao SQL sem ser parâmetro.
 
+**Status:** concluída em 01/12/2026. Implementado o formato
+`RelatorioResultado`, o construtor parametrizado `GET /api/v1/relatorios`,
+as métricas e agrupamentos fechados, os relatórios pré-definidos principais,
+a consulta própria de clientes, os filtros de período/recursos e a listagem
+paginada `GET /api/v1/relatorios/clientes`. As consultas usam
+`NamedParameterJdbcTemplate`, parâmetros nomeados, limite máximo de 5.000,
+timeout local de 5 segundos e filtros `usuario_id`. A validação cobre datas,
+direção, ordenação, métricas, agrupamentos e combinação `TIPO_DESCONTO`.
+Validação: `mvnw -Djacoco.skip=true test` passou com PostgreSQL
+16/Testcontainers e 92 testes, 0 falhas e 0 erros. JaCoCo continua desativado
+por incompatibilidade com Java 26.
+
 #### B10 — Exportação
 
 **Objetivo.** Arquivos CSV e PDF que reproduzem exatamente o relatório exibido na tela.

@@ -28,7 +28,8 @@ public enum ErrorCode {
     DESCONTO_EXCEDE_BASE(HttpStatus.UNPROCESSABLE_ENTITY, "A soma dos descontos não pode ultrapassar a comissão."),
     CONFLITO_VERSAO(HttpStatus.CONFLICT, "Este lançamento foi alterado por outra operação."),
     CICLO_JA_FECHADO(HttpStatus.CONFLICT, "Este ciclo já foi fechado."),
-    CICLO_NAO_FECHADO(HttpStatus.CONFLICT, "Este ciclo não está fechado.");
+    CICLO_NAO_FECHADO(HttpStatus.CONFLICT, "Este ciclo não está fechado."),
+    RELATORIO_INVALIDO(HttpStatus.BAD_REQUEST, "Parâmetros do relatório inválidos.");
 
     private final HttpStatus status;
     private final String titulo;
