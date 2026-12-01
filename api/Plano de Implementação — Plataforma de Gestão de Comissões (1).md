@@ -470,6 +470,17 @@ com Java 26.
 
 - Os números do dashboard coincidem com a soma manual e com o resumo do histórico (B6) para o mesmo período.
 
+**Status:** concluída em 01/12/2026. Implementado o endpoint
+`GET /api/v1/dashboard?ciclos=6` com ciclo atual, ciclo anterior, variação,
+evolução dos ciclos calculados e acumulado. A consulta `ResumoCicloQuery` usa
+projeções agregadas e respeita totais gravados de ciclos fechados e lançamentos
+de ciclos abertos. Foram adicionados testes de integração para usuário sem
+lançamentos e consolidação de comissão, ticket médio, serviço rentável,
+clientes ativos e cliente top. Validação:
+`mvnw -Djacoco.skip=true test` passou com PostgreSQL 16/Testcontainers e 90
+testes, 0 falhas e 0 erros. JaCoCo continua desativado nesta execução por
+incompatibilidade com Java 26.
+
 #### B9 — Relatórios
 
 **Objetivo.** Um motor único de relatórios, seguro e correto, que serve os relatórios prontos, o construtor e a listagem de clientes.

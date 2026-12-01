@@ -1,0 +1,13 @@
+{
+  "comissao": [
+    {"bruto": "100.00", "percentual": "33.33", "resultado": "33.33"},
+    {"bruto": "150.00", "percentual": "40", "resultado": "60.00"},
+    {"bruto": "19.99", "percentual": "12.5", "resultado": "2.50"},
+    {"bruto": "0.01", "percentual": "50", "resultado": "0.01"},
+    {"bruto": "99.99", "percentual": "33.33", "resultado": "33.33"}
+  ],
+  "desconto": [
+    {"comissao": "60.00", "modo": "PERCENTUAL", "valor": "10", "resultado": "6.00"},
+    {"comissao": "2.50", "modo": "PERCENTUAL", "valor": "33.33", "resultado": "0.83"}
+  ]
+}
