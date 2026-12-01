@@ -18,7 +18,15 @@ public enum ErrorCode {
     LIMITE_EXCEDIDO(HttpStatus.TOO_MANY_REQUESTS, "Muitas tentativas. Tente de novo em instantes."),
     SESSAO_INVALIDA(HttpStatus.UNAUTHORIZED, "Sua sessão foi encerrada. Entre novamente."),
     TOKEN_GOOGLE_INVALIDO(HttpStatus.UNAUTHORIZED, "Não foi possível entrar com o Google."),
-    CLIENTE_DUPLICADO(HttpStatus.CONFLICT, "Já existe um cliente com este nome.");
+    CLIENTE_DUPLICADO(HttpStatus.CONFLICT, "Já existe um cliente com este nome."),
+    CICLO_NAO_CONFIGURADO(HttpStatus.UNPROCESSABLE_ENTITY, "Defina o seu ciclo de pagamento para continuar."),
+    SERVICO_INATIVO(HttpStatus.UNPROCESSABLE_ENTITY, "Este serviço está inativo."),
+    CLIENTE_INATIVO(HttpStatus.UNPROCESSABLE_ENTITY, "Este cliente está inativo."),
+    TIPO_DESCONTO_INATIVO(HttpStatus.UNPROCESSABLE_ENTITY, "Este tipo de desconto está inativo."),
+    DATA_FUTURA(HttpStatus.UNPROCESSABLE_ENTITY, "Não é permitido lançar uma data futura."),
+    CICLO_FECHADO(HttpStatus.CONFLICT, "Este ciclo já foi fechado."),
+    DESCONTO_EXCEDE_BASE(HttpStatus.UNPROCESSABLE_ENTITY, "A soma dos descontos não pode ultrapassar a comissão."),
+    CONFLITO_VERSAO(HttpStatus.CONFLICT, "Este lançamento foi alterado por outra operação.");
 
     private final HttpStatus status;
     private final String titulo;

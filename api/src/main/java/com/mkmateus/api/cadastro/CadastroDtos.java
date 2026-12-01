@@ -2,6 +2,7 @@ package com.mkmateus.api.cadastro;
 
 import jakarta.validation.constraints.*;
 import java.math.BigDecimal;
+import java.time.LocalDate;
 import java.util.UUID;
 
 public final class CadastroDtos {
@@ -21,4 +22,7 @@ public final class CadastroDtos {
     public record ClienteItem(UUID id, String nome, String nomeNormalizado, String telefone, String observacao, boolean ativo) { }
     public record ClienteExistente(UUID id, String nome, boolean ativo) { }
     public record Pagina<T>(java.util.List<T> conteudo, int pagina, int tamanho, long totalElementos, int totalPaginas) { }
+    public record ClientePerfil(long totalAtendimentos, String comissaoGerada,
+                                LocalDate primeiraVisita, LocalDate ultimaVisita) { }
+    public record ClienteDetalhe(ClienteItem cliente, ClientePerfil resumo) { }
 }

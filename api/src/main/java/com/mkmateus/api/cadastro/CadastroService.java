@@ -100,6 +100,11 @@ public class CadastroService {
         var result = clientes.listar(atual.id(), ativo, NomeNormalizador.normalizar(busca == null ? "" : busca), page(page, size));
         return pagina(result.map(CadastroService::cliente));
     }
+    @Transactional(readOnly = true)
+    public CadastroDtos.ClienteItem obterCliente(UUID id) {
+        Cliente c = clientes.findByIdAndUsuarioId(id, atual.id()).orElseThrow(() -> naoEncontrado());
+        return cliente(c);
+    }
     @Transactional
     public CadastroDtos.ClienteItem criarCliente(CadastroDtos.ClienteRequest request) {
         UUID userId = atual.id(); String normalized = NomeNormalizador.normalizar(request.nome());

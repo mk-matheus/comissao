@@ -85,4 +85,8 @@ public class ConfiguracaoCiclo extends BaseEntity {
     public void setVigenteAPartirDe(LocalDate vigenteAPartirDe) {
         this.vigenteAPartirDe = vigenteAPartirDe;
     }
+
+    public RegraCiclo comoRegra() {
+        return new RegraCiclo(tipo, contagem, dataInicial, vigenteAPartirDe);
+    }
 }

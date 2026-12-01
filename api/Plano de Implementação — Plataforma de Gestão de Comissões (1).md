@@ -58,6 +58,12 @@ A implementação segue **fatias verticais** (cada fatia entrega back-end e fron
   `mvnw -Djacoco.skip=true test` passou (33 testes, 0 falhas, 0 erros), com
   PostgreSQL 16/Testcontainers; JaCoCo desativado pela incompatibilidade 0.8.13
   com Java 26.
+- **B5 — Ciclos de pagamento: concluída em 30/11/2026.** `CicloCalculator` puro
+  (calendário e a partir de data, semanal/quinzenal/mensal, corte na troca de
+  configuração), configuração com vigência e troca pendente, prévia, criação de ciclo
+  sob demanda idempotente e listagem/consulta com totais. Validação: `mvnw
+  -Djacoco.skip=true test` passou (84 testes, 0 falhas, 0 erros), com PostgreSQL
+  16/Testcontainers e Java 26. Detalhes na seção B5.
 
 ## 1. Princípios e organização
 
@@ -349,6 +355,8 @@ validado por testes de integração.
 - Todos os casos acima passam e nenhum cenário de troca gera ciclos sobrepostos.
 - O primeiro acesso define o ciclo e `cicloConfigurado` passa a `true`.
 
+**Status:** concluída em 30/11/2026. Implementados `CicloCalculator` (puro, com resolução de vigência e corte na troca), `CicloService.obterOuCriar` (inserção idempotente), `CicloConfigService`/`CicloConfigController` (`GET/PUT /usuarios/me/ciclo-config` e `/previa`) e `CicloController` (`GET /ciclos`, `/ciclos/atual`, `/ciclos/{id}`). Novo `ErrorCode` `CICLO_NAO_CONFIGURADO` (422). Decisões: valores monetários como texto com 2 casas (padrão da API); `PUT` de configuração serializado por lock pessimista na linha do usuário; `GET /ciclos` só garante o ciclo atual se já existe configuração. Em ciclo aberto, `totalDescontosCiclo` é `0.00` e o líquido considera só descontos dos lançamentos (descontos do ciclo entram no fechamento, B7). Validação: `mvnw -Djacoco.skip=true test` (Java 26, PostgreSQL 16 via Testcontainers) com 84 testes, 0 falhas, incluindo `CicloCalculatorTest` (41, em tabela com os casos do plano e invariante de não sobreposição entre trocas) e `CicloIntegrationTest` (10: primeiro acesso, troca pendente substituída, prévia, validação, isolamento, 401, 12 threads em `obterOuCriar`, 4 `PUT` concorrentes, listagem/paginação/status, totais de ciclo aberto e fechado). `spotless:check` nos arquivos de `ciclo` passou; há violações de formatação (fim de linha) em arquivos de fases anteriores, não alteradas aqui.
+
 #### B6 — Lançamentos e descontos
 
 **Objetivo.** Registrar, editar, excluir e consultar lançamentos com comissão e descontos corretos, respeitando ciclos fechados.
@@ -376,6 +384,17 @@ validado por testes de integração.
 
 - Lançamentos são criados, editados, excluídos e listados com valores idênticos aos vetores de teste.
 - Nenhuma operação altera lançamento de ciclo fechado.
+
+**Status:** concluída em 01/12/2026. Implementados os cálculos puros de comissão e
+desconto, os endpoints `POST/PUT/DELETE/GET /lancamentos`, a listagem paginada com
+filtros e resumo, os bloqueios de data futura e ciclo fechado, a substituição dos
+descontos na edição, o conflito de versão e o perfil/listagem de lançamentos do
+cliente. Foram adicionados vetores compartilhados em
+`docs/test-vectors/comissao.json` e testes unitários/integração para os cálculos,
+criação, edição, listagem, exclusão lógica e isolamento por usuário.
+Validação: `mvnw -Djacoco.skip=true test` passou com PostgreSQL 16/Testcontainers
+e 87 testes, 0 falhas e 0 erros. O JaCoCo permanece desativado nesta execução
+por incompatibilidade da versão 0.8.13 com Java 26.
 
 #### B7 — Fechamento e reabertura de ciclo
 
