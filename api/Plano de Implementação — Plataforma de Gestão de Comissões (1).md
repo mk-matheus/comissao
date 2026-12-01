@@ -425,6 +425,17 @@ por incompatibilidade da versão 0.8.13 com Java 26.
 - Os totais gravados batem com o cenário numérico e com a soma dos lançamentos.
 - O teste de concorrência passa de forma repetida (executado centenas de vezes no CI).
 
+**Status:** concluída em 01/12/2026. Implementados
+`POST /ciclos/{id}/fechar`, `POST /ciclos/{id}/reabrir` e os descontos do ciclo no
+resumo detalhado. O fechamento usa bloqueio exclusivo do ciclo e, na ordem fixa,
+bloqueio pessimista dos lançamentos ativos; recalcula bruto, comissão e descontos
+do zero, grava os totais e preserva as datas originais. A reabertura limpa os
+totais gravados e mantém os descontos do ciclo. Validação:
+`mvnw -Djacoco.skip=true test` passou com PostgreSQL 16/Testcontainers e 88 testes,
+0 falhas e 0 erros, incluindo o cenário numérico completo e o fluxo fechar/reabrir/
+fechar novamente. JaCoCo continua desativado nesta execução por incompatibilidade
+com Java 26.
+
 #### B8 — Dashboard
 
 **Objetivo.** Indicadores do ciclo atual, comparação, evolução e acumulado, vindos de uma fonte única.

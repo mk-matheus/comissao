@@ -9,7 +9,10 @@ import org.springframework.data.repository.query.Param;
 import java.time.LocalDate;
 import java.util.Optional;
 import java.util.UUID;
+import java.util.List;
 import java.math.BigDecimal;
+import org.springframework.data.jpa.repository.Lock;
+import jakarta.persistence.LockModeType;
 
 public interface LancamentoRepository extends RecursoUsuarioRepository<Lancamento> {
     Optional<Lancamento> findByIdAndUsuarioIdAndExcluidoEmIsNull(UUID id, UUID usuarioId);
@@ -105,4 +108,12 @@ public interface LancamentoRepository extends RecursoUsuarioRepository<Lancament
 
     @Query("select max(l.data) from Lancamento l where l.usuario.id = :usuarioId and l.cliente.id = :clienteId and l.excluidoEm is null")
     LocalDate ultimaVisitaCliente(@Param("usuarioId") UUID usuarioId, @Param("clienteId") UUID clienteId);
+
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    @Query("""
+            select l from Lancamento l
+            where l.usuario.id = :usuarioId and l.ciclo.id = :cicloId and l.excluidoEm is null
+            """)
+    List<Lancamento> bloquearAtivosPorCiclo(@Param("usuarioId") UUID usuarioId,
+                                             @Param("cicloId") UUID cicloId);
 }

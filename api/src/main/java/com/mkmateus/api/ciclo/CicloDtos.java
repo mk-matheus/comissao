@@ -1,11 +1,16 @@
 package com.mkmateus.api.ciclo;
 
 import jakarta.validation.constraints.NotNull;
+import jakarta.validation.constraints.DecimalMin;
+import jakarta.validation.constraints.Digits;
+import jakarta.validation.constraints.Size;
+import jakarta.validation.Valid;
 
 import java.time.Instant;
 import java.time.LocalDate;
 import java.util.List;
 import java.util.UUID;
+import com.mkmateus.api.desconto.ModoDesconto;
 
 public final class CicloDtos {
 
@@ -47,6 +52,24 @@ public final class CicloDtos {
                          String totalDescontosLancamentos,
                          String totalDescontosCiclo,
                          String totalLiquido,
-                         Long versao) {
+                         Long versao,
+                         List<DescontoResumo> descontos) {
+    }
+
+    public record DescontoRequest(UUID tipoDescontoId,
+                                  @NotNull ModoDesconto modo,
+                                  @NotNull @DecimalMin("0.01") @Digits(integer = 12, fraction = 2) java.math.BigDecimal valor,
+                                  @Size(max = 200) String descricao) {
+    }
+
+    public record FecharRequest(@Valid List<DescontoRequest> descontos) {
+    }
+
+    public record DescontoResumo(UUID id, UUID tipoDescontoId, String tipoDescontoNome,
+                                 ModoDesconto modo, String valorInformado,
+                                 String valorCalculado, String descricao) {
+    }
+
+    public record Detalhe(Resumo resumo, List<DescontoResumo> descontos) {
     }
 }

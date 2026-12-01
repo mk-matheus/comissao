@@ -7,6 +7,9 @@ import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import jakarta.validation.Valid;
 
 import java.util.UUID;
 
@@ -35,5 +38,16 @@ public class CicloController {
     @GetMapping("/{id}")
     public CicloDtos.Resumo obter(@PathVariable UUID id) {
         return service.obter(id);
+    }
+
+    @PostMapping("/{id}/fechar")
+    public CicloDtos.Resumo fechar(@PathVariable UUID id,
+                                   @Valid @RequestBody(required = false) CicloDtos.FecharRequest body) {
+        return service.fechar(id, body);
+    }
+
+    @PostMapping("/{id}/reabrir")
+    public CicloDtos.Resumo reabrir(@PathVariable UUID id) {
+        return service.reabrir(id);
     }
 }

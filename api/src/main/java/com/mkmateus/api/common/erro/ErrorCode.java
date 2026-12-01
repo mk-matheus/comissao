@@ -26,7 +26,9 @@ public enum ErrorCode {
     DATA_FUTURA(HttpStatus.UNPROCESSABLE_ENTITY, "Não é permitido lançar uma data futura."),
     CICLO_FECHADO(HttpStatus.CONFLICT, "Este ciclo já foi fechado."),
     DESCONTO_EXCEDE_BASE(HttpStatus.UNPROCESSABLE_ENTITY, "A soma dos descontos não pode ultrapassar a comissão."),
-    CONFLITO_VERSAO(HttpStatus.CONFLICT, "Este lançamento foi alterado por outra operação.");
+    CONFLITO_VERSAO(HttpStatus.CONFLICT, "Este lançamento foi alterado por outra operação."),
+    CICLO_JA_FECHADO(HttpStatus.CONFLICT, "Este ciclo já foi fechado."),
+    CICLO_NAO_FECHADO(HttpStatus.CONFLICT, "Este ciclo não está fechado.");
 
     private final HttpStatus status;
     private final String titulo;

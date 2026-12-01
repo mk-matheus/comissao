@@ -5,6 +5,15 @@ import com.mkmateus.api.common.erro.ApiException;
 import com.mkmateus.api.common.erro.ErrorCode;
 import com.mkmateus.api.common.security.UsuarioAtual;
 import com.mkmateus.api.common.tempo.TempoService;
+import com.mkmateus.api.desconto.CalculadoraDesconto;
+import com.mkmateus.api.desconto.Desconto;
+import com.mkmateus.api.desconto.DescontoRepository;
+import com.mkmateus.api.desconto.TipoDesconto;
+import com.mkmateus.api.desconto.TipoDescontoRepository;
+import com.mkmateus.api.lancamento.Lancamento;
+import com.mkmateus.api.lancamento.LancamentoRepository;
+import com.mkmateus.api.usuario.Usuario;
+import com.mkmateus.api.usuario.UsuarioRepository;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Sort;
@@ -17,6 +26,7 @@ import java.time.LocalDate;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
+import java.time.Instant;
 
 @Service
 public class CicloService {
@@ -28,14 +38,24 @@ public class CicloService {
     private final CicloRepository ciclos;
     private final ConfiguracaoCicloRepository configuracoes;
     private final CicloTotaisQuery totaisQuery;
+    private final LancamentoRepository lancamentos;
+    private final DescontoRepository descontos;
+    private final TipoDescontoRepository tiposDesconto;
+    private final UsuarioRepository usuarios;
 
     public CicloService(UsuarioAtual atual, TempoService tempo, CicloRepository ciclos,
-                        ConfiguracaoCicloRepository configuracoes, CicloTotaisQuery totaisQuery) {
+                        ConfiguracaoCicloRepository configuracoes, CicloTotaisQuery totaisQuery,
+                        LancamentoRepository lancamentos, DescontoRepository descontos,
+                        TipoDescontoRepository tiposDesconto, UsuarioRepository usuarios) {
         this.atual = atual;
         this.tempo = tempo;
         this.ciclos = ciclos;
         this.configuracoes = configuracoes;
         this.totaisQuery = totaisQuery;
+        this.lancamentos = lancamentos;
+        this.descontos = descontos;
+        this.tiposDesconto = tiposDesconto;
+        this.usuarios = usuarios;
     }
 
     /**
@@ -68,7 +88,90 @@ public class CicloService {
         UUID usuarioId = atual.id();
         Ciclo ciclo = ciclos.findByIdAndUsuarioId(id, usuarioId)
                 .orElseThrow(() -> new ApiException(ErrorCode.RECURSO_NAO_ENCONTRADO));
-        return resumos(usuarioId, List.of(ciclo)).get(0);
+        CicloDtos.Resumo resumo = resumos(usuarioId, List.of(ciclo)).get(0);
+        return withDescontos(resumo, usuarioId, ciclo);
+    }
+
+    @Transactional
+    public CicloDtos.Resumo fechar(UUID id, CicloDtos.FecharRequest request) {
+        UUID usuarioId = atual.id();
+        // Ordem fixa de bloqueios: ciclo primeiro, lançamentos depois.
+        Ciclo ciclo = ciclos.findBloqueadoPorIdEUsuario(id, usuarioId)
+                .orElseThrow(() -> new ApiException(ErrorCode.RECURSO_NAO_ENCONTRADO));
+        if (ciclo.getStatus() == StatusCiclo.FECHADO) {
+            throw new ApiException(ErrorCode.CICLO_JA_FECHADO);
+        }
+
+        List<Lancamento> ativos = lancamentos.bloquearAtivosPorCiclo(usuarioId, ciclo.getId());
+        BigDecimal bruto = ativos.stream().map(Lancamento::getValorBruto)
+                .reduce(BigDecimal.ZERO, BigDecimal::add).setScale(2, RoundingMode.HALF_UP);
+        BigDecimal comissao = ativos.stream().map(Lancamento::getValorComissao)
+                .reduce(BigDecimal.ZERO, BigDecimal::add).setScale(2, RoundingMode.HALF_UP);
+
+        BigDecimal descontosLancamentos = BigDecimal.ZERO.setScale(2);
+        if (!ativos.isEmpty()) {
+            List<UUID> ids = ativos.stream().map(Lancamento::getId).toList();
+            descontosLancamentos = descontos.findLancamentoIds(usuarioId, ids).stream()
+                    .map(Desconto::getValorCalculado)
+                    .reduce(BigDecimal.ZERO, BigDecimal::add).setScale(2, RoundingMode.HALF_UP);
+        }
+        BigDecimal baseLiquida = comissao.subtract(descontosLancamentos).setScale(2, RoundingMode.HALF_UP);
+
+        Usuario usuario = usuarios.findById(usuarioId)
+                .orElseThrow(() -> new ApiException(ErrorCode.RECURSO_NAO_ENCONTRADO));
+        List<CicloDtos.DescontoRequest> requests = request == null || request.descontos() == null
+                ? List.of() : request.descontos();
+        List<Desconto> novos = new java.util.ArrayList<>();
+        BigDecimal totalDescontosCiclo = BigDecimal.ZERO.setScale(2);
+        for (CicloDtos.DescontoRequest item : requests) {
+            TipoDesconto tipo = tiposDesconto.findByIdAndUsuarioId(item.tipoDescontoId(), usuarioId)
+                    .orElseThrow(() -> new ApiException(ErrorCode.RECURSO_NAO_ENCONTRADO));
+            if (!tipo.isAtivo()) {
+                throw new ApiException(ErrorCode.TIPO_DESCONTO_INATIVO);
+            }
+            BigDecimal informado = item.valor().setScale(2, RoundingMode.HALF_UP);
+            if (item.modo().name().equals("PERCENTUAL") && informado.compareTo(new BigDecimal("100")) > 0) {
+                throw new ApiException(ErrorCode.DESCONTO_EXCEDE_BASE);
+            }
+            BigDecimal calculado = CalculadoraDesconto.valor(item.modo(), informado, baseLiquida);
+            totalDescontosCiclo = totalDescontosCiclo.add(calculado).setScale(2, RoundingMode.HALF_UP);
+            novos.add(Desconto.paraCiclo(usuario, tipo, ciclo, item.modo(), informado, calculado, item.descricao()));
+        }
+        if (!CalculadoraDesconto.somaNaoPassaDaBase(baseLiquida, totalDescontosCiclo)) {
+            throw new ApiException(ErrorCode.DESCONTO_EXCEDE_BASE);
+        }
+
+        descontos.deleteByCiclo(usuarioId, ciclo.getId());
+        novos.forEach(descontos::save);
+        BigDecimal liquido = baseLiquida.subtract(totalDescontosCiclo).setScale(2, RoundingMode.HALF_UP);
+        ciclo.setStatus(StatusCiclo.FECHADO);
+        ciclo.setFechadoEm(Instant.now());
+        ciclo.setTotalBruto(bruto);
+        ciclo.setTotalComissao(comissao);
+        ciclo.setTotalDescontosLancamentos(descontosLancamentos);
+        ciclo.setTotalDescontosCiclo(totalDescontosCiclo);
+        ciclo.setTotalLiquido(liquido);
+        ciclos.saveAndFlush(ciclo);
+        return withDescontos(resumos(usuarioId, List.of(ciclo)).get(0), usuarioId, ciclo);
+    }
+
+    @Transactional
+    public CicloDtos.Resumo reabrir(UUID id) {
+        UUID usuarioId = atual.id();
+        Ciclo ciclo = ciclos.findBloqueadoPorIdEUsuario(id, usuarioId)
+                .orElseThrow(() -> new ApiException(ErrorCode.RECURSO_NAO_ENCONTRADO));
+        if (ciclo.getStatus() != StatusCiclo.FECHADO) {
+            throw new ApiException(ErrorCode.CICLO_NAO_FECHADO);
+        }
+        ciclo.setStatus(StatusCiclo.ABERTO);
+        ciclo.setFechadoEm(null);
+        ciclo.setTotalBruto(null);
+        ciclo.setTotalComissao(null);
+        ciclo.setTotalDescontosLancamentos(null);
+        ciclo.setTotalDescontosCiclo(null);
+        ciclo.setTotalLiquido(null);
+        ciclos.saveAndFlush(ciclo);
+        return withDescontos(resumos(usuarioId, List.of(ciclo)).get(0), usuarioId, ciclo);
     }
 
     /** Mais recentes primeiro. Garante a existência do ciclo atual quando o usuário já configurou o ciclo. */
@@ -125,7 +228,19 @@ public class CicloService {
         }
         return new CicloDtos.Resumo(c.getId(), c.getDataInicio(), c.getDataFim(), c.getStatus(), c.getFechadoEm(),
                 calculados.quantidade(), dinheiro(bruto), dinheiro(comissao), dinheiro(descontosLancamentos),
-                dinheiro(descontosCiclo), dinheiro(liquido), c.getVersao());
+                dinheiro(descontosCiclo), dinheiro(liquido), c.getVersao(), List.of());
+    }
+
+    private CicloDtos.Resumo withDescontos(CicloDtos.Resumo resumo, UUID usuarioId, Ciclo ciclo) {
+        List<CicloDtos.DescontoResumo> itens = descontos.findByCiclo(usuarioId, ciclo.getId()).stream()
+                .map(d -> new CicloDtos.DescontoResumo(d.getId(), d.getTipoDesconto().getId(),
+                        d.getTipoDesconto().getNome(), d.getModo(), dinheiro(d.getValorInformado()),
+                        dinheiro(d.getValorCalculado()), d.getDescricao()))
+                .toList();
+        return new CicloDtos.Resumo(resumo.id(), resumo.inicio(), resumo.fim(), resumo.status(),
+                resumo.fechadoEm(), resumo.quantidade(), resumo.totalBruto(), resumo.totalComissao(),
+                resumo.totalDescontosLancamentos(), resumo.totalDescontosCiclo(), resumo.totalLiquido(),
+                resumo.versao(), itens);
     }
 
     private static BigDecimal zeroSeNulo(BigDecimal valor) {

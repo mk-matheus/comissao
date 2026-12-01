@@ -26,6 +26,15 @@ public interface DescontoRepository extends RecursoUsuarioRepository<Desconto> {
     void deleteByLancamento(@Param("usuarioId") UUID usuarioId,
                             @Param("lancamentoId") UUID lancamentoId);
 
+    @Query("select d from Desconto d where d.usuario.id = :usuarioId and d.ciclo.id = :cicloId")
+    List<Desconto> findByCiclo(@Param("usuarioId") UUID usuarioId,
+                                @Param("cicloId") UUID cicloId);
+
+    @Modifying
+    @Query("delete from Desconto d where d.usuario.id = :usuarioId and d.ciclo.id = :cicloId")
+    void deleteByCiclo(@Param("usuarioId") UUID usuarioId,
+                       @Param("cicloId") UUID cicloId);
+
     @Query("""
             select coalesce(sum(d.valorCalculado), 0) from Desconto d
             where d.usuario.id = :usuarioId
