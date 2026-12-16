@@ -17,7 +17,12 @@ public class EmailDispatch {
         for (int tentativa = 1; tentativa <= 3; tentativa++) {
             try { sender.enviarCodigo(email, codigo); return; }
             catch (RuntimeException ex) {
-                if (tentativa == 3) log.error("Falha ao enviar código de verificação");
+                if (tentativa == 3) {
+                    Throwable causa = ex;
+                    while (causa.getCause() != null) causa = causa.getCause();
+                    log.error("Falha ao enviar código de verificação: {} / causa raiz: {}: {}",
+                            ex.getClass().getSimpleName(), causa.getClass().getName(), causa.getMessage());
+                }
                 else try { Thread.sleep(200L * tentativa); }
                 catch (InterruptedException interrupted) { Thread.currentThread().interrupt(); return; }
             }
