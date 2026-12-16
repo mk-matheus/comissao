@@ -1,5 +1,7 @@
-package com.mkmateus.api.cadastro;
+package com.mkmateus.api.servico;
 
+import com.mkmateus.api.cadastro.CadastroDtos;
+import com.mkmateus.api.cadastro.CadastroService;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.Min;
 import org.springframework.http.HttpStatus;

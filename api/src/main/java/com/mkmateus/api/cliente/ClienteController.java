@@ -1,5 +1,7 @@
-package com.mkmateus.api.cadastro;
+package com.mkmateus.api.cliente;
 
+import com.mkmateus.api.cadastro.CadastroDtos;
+import com.mkmateus.api.cadastro.CadastroService;
 import com.mkmateus.api.lancamento.LancamentoDtos;
 import com.mkmateus.api.lancamento.LancamentoService;
 import jakarta.validation.Valid;

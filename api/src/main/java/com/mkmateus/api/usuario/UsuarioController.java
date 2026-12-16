@@ -1,5 +1,7 @@
-package com.mkmateus.api.cadastro;
+package com.mkmateus.api.usuario;
 
+import com.mkmateus.api.cadastro.CadastroDtos;
+import com.mkmateus.api.cadastro.CadastroService;
 import jakarta.validation.Valid;
 import org.springframework.web.bind.annotation.*;
 
