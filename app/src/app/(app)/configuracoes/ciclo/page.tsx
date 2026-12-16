@@ -3,7 +3,7 @@ import { Suspense, useEffect, useState } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { api } from '@/lib/api';
-import { useAuth } from '@/lib/auth';
+import { useAuth } from '@/providers/auth';
 import { mensagemDeErro } from '@/lib/erros';
 import { fmtDMY, hojeISO, periodo } from '@/lib/datas';
 import type { ConfigCiclo } from '@/lib/types';

@@ -6,11 +6,11 @@ import { useQueryClient } from '@tanstack/react-query';
 import { Check, Plus, Trash2 } from 'lucide-react';
 import { api } from '@/lib/api';
 import { ApiError, codigoDeErro, mensagemDeErro } from '@/lib/erros';
-import { calcularComissao, calcularDesconto, dec, fmtBRL, fmtDesconto, parseEntrada, ZERO } from '@/lib/money';
+import { calcularComissao, calcularDesconto, dec, fmtBRL, fmtDesconto, parseEntrada, ZERO } from '@/lib/dinheiro';
 import { hojeISO, ontemISO } from '@/lib/datas';
 import type { Cliente, Lancamento, LancamentoRequest, Pagina, Servico, TipoDesconto } from '@/lib/types';
-import { Aviso, Button, Campo, Cabecalho, Input, Segmentado, cn, useToast } from './ui';
-import { Combobox } from './combobox';
+import { Aviso, Button, Campo, Cabecalho, Input, Segmentado, cn, useToast } from '@/components/ui';
+import { Combobox } from '@/components/ui/combobox';
 
 interface Desc { chave: number; tipo: TipoDesconto | null; modo: 'VALOR' | 'PERCENTUAL'; valor: string; descricao: string }
 interface Estado { cliente: Cliente | null; servico: Servico | null; bruto: string; pct: string; data: string; temDesc: boolean; descs: Desc[]; obs: string }

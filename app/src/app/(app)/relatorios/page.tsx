@@ -4,7 +4,7 @@ import { useQuery } from '@tanstack/react-query';
 import { Download, FileText } from 'lucide-react';
 import { api, baixar } from '@/lib/api';
 import { mensagemDeErro } from '@/lib/erros';
-import { fmtBRL, fmtNum, fmtPct } from '@/lib/money';
+import { fmtBRL, fmtNum, fmtPct } from '@/lib/dinheiro';
 import { fmtDMY } from '@/lib/datas';
 import type { Coluna, Relatorio } from '@/lib/types';
 import { Aviso, Button, Cabecalho, Card, Skeleton, useToast, cn } from '@/components/ui';

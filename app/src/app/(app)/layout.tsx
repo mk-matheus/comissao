@@ -1,8 +1,8 @@
 'use client';
 import { useEffect } from 'react';
 import { usePathname, useRouter } from 'next/navigation';
-import { useAuth } from '@/lib/auth';
-import { NavInferior, NavLateral } from '@/components/nav';
+import { useAuth } from '@/providers/auth';
+import { NavInferior, NavLateral } from '@/components/layout/nav';
 import { Skeleton } from '@/components/ui';
 
 // Telas de ação (formulário/assistente) têm barra de ações própria no rodapé: escondem a navegação inferior no celular.

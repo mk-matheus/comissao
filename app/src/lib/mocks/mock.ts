@@ -1,8 +1,8 @@
 // Modo demonstração (NEXT_PUBLIC_MOCK=1): responde no formato do contrato, em memória.
 // Serve para ver o front sem subir o back; nunca vai para produção.
-import { ApiError } from './erros';
-import { arred, calcularComissao, calcularDesconto, dec, ZERO } from './money';
-import type { CicloResumo, Cliente, Dashboard, Lancamento, LancamentoRequest, Servico, TipoDesconto, DescontoCiclo } from './types';
+import { ApiError } from '../erros';
+import { arred, calcularComissao, calcularDesconto, dec, ZERO } from '../dinheiro';
+import type { CicloResumo, Cliente, Dashboard, Lancamento, LancamentoRequest, Servico, TipoDesconto, DescontoCiclo } from '../types';
 
 const id = () => crypto.randomUUID();
 const f2 = (v: { toFixed: (n: number) => string }) => v.toFixed(2);

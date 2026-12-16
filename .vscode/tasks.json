@@ -1,0 +1,12 @@
+{
+	"version": "2.0.0",
+	"tasks": [
+		{
+			"label": "Start Comissão app",
+			"type": "shell",
+			"command": "cd /d \"C:\\Users\\matheus.ksouza\\Documents\\Projetos pessoais\\comissao\\app\" && npm run dev",
+			"isBackground": true,
+			"problemMatcher": []
+		}
+	]
+}

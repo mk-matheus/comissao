@@ -6,11 +6,11 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { CheckCircle2, Plus, Trash2 } from 'lucide-react';
 import { api } from '@/lib/api';
 import { ApiError, mensagemDeErro } from '@/lib/erros';
-import { calcularDesconto, dec, fmtBRL, fmtDesconto, parseEntrada, ZERO } from '@/lib/money';
+import { calcularDesconto, dec, fmtBRL, fmtDesconto, parseEntrada, ZERO } from '@/lib/dinheiro';
 import { cicloEmAndamento, fmtDM, periodo } from '@/lib/datas';
 import type { CicloResumo, ModoDesconto, Pagina, TipoDesconto } from '@/lib/types';
 import { Aviso, Button, Cabecalho, Campo, Card, Input, Segmentado, Skeleton, cn } from '@/components/ui';
-import { Combobox } from '@/components/combobox';
+import { Combobox } from '@/components/ui/combobox';
 
 interface Linha { chave: number; tipo: TipoDesconto | null; modo: ModoDesconto; valor: string; descricao: string }
 let seq = 1;

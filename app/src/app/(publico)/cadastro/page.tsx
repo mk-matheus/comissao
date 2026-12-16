@@ -3,7 +3,7 @@ import { Suspense, useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { api } from '@/lib/api';
-import { useAuth } from '@/lib/auth';
+import { useAuth } from '@/providers/auth';
 import { ApiError, mensagemDeErro } from '@/lib/erros';
 import { Aviso, Button, Campo, Input, useToast } from '@/components/ui';
 

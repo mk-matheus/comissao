@@ -64,7 +64,7 @@ async function fetchComAuth(path: string, opts: Opts): Promise<Response> {
 
 export async function api<T = unknown>(path: string, opts: Opts = {}): Promise<T> {
   if (MOCK) {
-    const { mockRequest } = await import('./mock');
+    const { mockRequest } = await import('./mocks/mock');
     return mockRequest(opts.method ?? 'GET', path, opts.query ?? {}, opts.body) as T;
   }
   const res = await fetchComAuth(path, opts);

@@ -6,7 +6,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Pencil, Trash2 } from 'lucide-react';
 import { api } from '@/lib/api';
 import { codigoDeErro, mensagemDeErro } from '@/lib/erros';
-import { fmtBRL, fmtDesconto } from '@/lib/money';
+import { fmtBRL, fmtDesconto } from '@/lib/dinheiro';
 import { fmtDMY, periodo } from '@/lib/datas';
 import type { CicloResumo, Lancamento, PaginaLancamentos } from '@/lib/types';
 import { Aviso, Button, Cabecalho, Card, Dialogo, Segmentado, Skeleton, Vazio, useToast } from '@/components/ui';

@@ -2,7 +2,7 @@
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { BarChart3, CalendarCheck2, Clock, Home, MoreHorizontal, Plus } from 'lucide-react';
-import { cn } from './ui';
+import { cn } from '@/components/ui';
 
 const ITENS = [
   { href: '/dashboard', t: 'Início', I: Home }, { href: '/historico', t: 'Histórico', I: Clock },

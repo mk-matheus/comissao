@@ -2,7 +2,7 @@
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { useAuth } from '@/lib/auth';
+import { useAuth } from '@/providers/auth';
 import { codigoDeErro, mensagemDeErro } from '@/lib/erros';
 import { Aviso, Button, Campo, Input } from '@/components/ui';
 

@@ -3,11 +3,11 @@ import Link from 'next/link';
 import { useQuery } from '@tanstack/react-query';
 import { ArrowDownRight, ArrowRight, ArrowUpRight, Minus, Plus, Sparkles } from 'lucide-react';
 import { api } from '@/lib/api';
-import { fmtBRL, fmtDesconto, fmtNum, fmtVariacao } from '@/lib/money';
+import { fmtBRL, fmtDesconto, fmtNum, fmtVariacao } from '@/lib/dinheiro';
 import { periodo } from '@/lib/datas';
 import type { Dashboard } from '@/lib/types';
 import { Aviso, Button, Card, Skeleton, Vazio, cn } from '@/components/ui';
-import { GraficoCiclos } from '@/components/grafico-ciclos';
+import { GraficoCiclos } from '@/components/lancamentos/grafico-ciclos';
 import { mensagemDeErro } from '@/lib/erros';
 
 function Stat({ rotulo, children, escuro }: { rotulo: string; children: React.ReactNode; escuro?: boolean }) {

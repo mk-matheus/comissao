@@ -2,7 +2,7 @@
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { CalendarCheck2, ChevronRight, LogOut, Settings2 } from 'lucide-react';
-import { useAuth } from '@/lib/auth';
+import { useAuth } from '@/providers/auth';
 import { Button, Cabecalho, Card } from '@/components/ui';
 
 export default function Mais() {

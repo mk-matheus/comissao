@@ -1,7 +1,7 @@
 import type { Metadata, Viewport } from 'next';
 import '@fontsource-variable/inter';
 import './globals.css';
-import { Providers } from '@/components/providers';
+import { Providers } from '@/providers/providers';
 
 export const metadata: Metadata = {
   title: { default: 'Comissão', template: '%s · Comissão' },

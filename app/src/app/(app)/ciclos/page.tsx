@@ -4,7 +4,7 @@ import Link from 'next/link';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { api } from '@/lib/api';
 import { mensagemDeErro } from '@/lib/erros';
-import { fmtBRL, fmtDesconto } from '@/lib/money';
+import { fmtBRL, fmtDesconto } from '@/lib/dinheiro';
 import { periodo } from '@/lib/datas';
 import type { CicloResumo, Pagina } from '@/lib/types';
 import { Aviso, Badge, Button, Cabecalho, Card, Dialogo, Segmentado, Skeleton, Vazio, useToast } from '@/components/ui';

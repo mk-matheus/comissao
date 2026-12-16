@@ -1,8 +1,8 @@
 'use client';
 import { createContext, useCallback, useContext, useEffect, useState, type ReactNode } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
-import { api, refreshSession, setAccessToken } from './api';
-import type { Usuario } from './types';
+import { api, refreshSession, setAccessToken } from '@/lib/api';
+import type { Usuario } from '@/lib/types';
 
 type Estado = { status: 'carregando' } | { status: 'anonimo' } | { status: 'logado'; usuario: Usuario };
 interface Ctx { estado: Estado; entrar: (identificador: string, senha: string) => Promise<void>; sessaoIniciada: (accessToken?: string) => Promise<void>; sair: () => Promise<void>; recarregar: () => Promise<void> }

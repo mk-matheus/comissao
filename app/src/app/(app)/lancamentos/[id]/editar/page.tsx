@@ -3,7 +3,7 @@ import { useParams } from 'next/navigation';
 import { useQuery } from '@tanstack/react-query';
 import { api } from '@/lib/api';
 import type { Lancamento } from '@/lib/types';
-import { LancamentoForm } from '@/components/lancamento-form';
+import { LancamentoForm } from '@/components/lancamentos/lancamento-form';
 import { Aviso, Skeleton } from '@/components/ui';
 import { mensagemDeErro } from '@/lib/erros';
 

@@ -1,8 +1,8 @@
 'use client';
 import { useState } from 'react';
-import { dec, fmtBRL } from '@/lib/money';
+import { dec, fmtBRL } from '@/lib/dinheiro';
 import { fmtDM, periodo } from '@/lib/datas';
-import { cn } from './ui';
+import { cn } from '@/components/ui';
 
 export interface PontoCiclo { inicio: string; fim: string; comissao: string; liquido: string; atual: boolean }
 

@@ -1,7 +1,7 @@
 'use client';
 import { useEffect, useId, useRef, useState } from 'react';
 import { Plus } from 'lucide-react';
-import { cn } from './ui';
+import { cn } from '@/components/ui';
 
 export interface Item { id: string; nome: string }
 interface Props<T extends Item> {
