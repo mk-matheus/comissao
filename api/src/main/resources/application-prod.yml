@@ -8,10 +8,19 @@ logging:
     format:
       console: ecs
 
+spring:
+  datasource:
+    hikari:
+      maximum-pool-size: 5
+      minimum-idle: 0
+      idle-timeout: 120000
+      max-lifetime: 240000
+
 springdoc:
   api-docs:
     enabled: false
-app:
-  auth-cookie-secure: ${AUTH_COOKIE_SECURE:true}
   swagger-ui:
     enabled: false
+
+app:
+  auth-cookie-secure: ${AUTH_COOKIE_SECURE:true}
